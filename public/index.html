@@ -260,6 +260,10 @@
             </div>
             <button onclick="startCompass()" class="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white font-bold py-3 rounded-xl hover:shadow-xl transition-all mb-3">🧭 コンパスで方向確認</button>
             <button onclick="openInGoogleMaps()" class="w-full bg-gray-100 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-200 transition-colors">📱 Googleマップで開く</button>
+            <div class="mt-3">
+                <div class="text-sm font-bold text-gray-700 mb-2">🍎 iPhoneのマップで開く（現在地から案内）</div>
+                <div id="appleMapsLegs" class="grid grid-cols-2 gap-2"></div>
+            </div>
         </div>
 
         <!-- コンパスモード -->
@@ -1502,6 +1506,7 @@
             document.getElementById('routeDistance').textContent = (totalDist / 1000).toFixed(1);
             document.getElementById('routeSteps').textContent = Math.round((totalDist / 1000) / 0.7 * 1000).toLocaleString();
             document.getElementById('routeTime').textContent = Math.round(totalDur / 60);
+            renderAppleMapsLinks();
             document.getElementById('routeInfo').classList.remove('hidden');
         }
 
@@ -1624,6 +1629,18 @@
             const origin = `${userLocation.lat},${userLocation.lng}`;
             const dest = currentMode === 'loop' ? origin : `${selectedDestination.lat},${selectedDestination.lng}`;
             window.open(`https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&waypoints=${waypoints.join('|')}&travelmode=walking`, '_blank');
+        }
+
+        // iPhone標準のマップ（Apple Maps）用リンク。iOS 18.4以降のURL形式
+        // 徒歩だと2つ目以降の経由地が無視されるため、区間ごとに分ける
+        function renderAppleMapsLinks() {
+            const avoid = document.getElementById('avoidHighways').checked ? '&avoid=busy-roads' : '';
+            const legs = currentRoute.legs;
+            document.getElementById('appleMapsLegs').innerHTML = legs.map((leg, i) => {
+                const label = i === legs.length - 1 ? '🏁 ゴールへ' : `📍 経由地${i + 1}へ`;
+                const url = `https://maps.apple.com/directions?destination=${leg.end_location.lat},${leg.end_location.lng}&mode=walking${avoid}`;
+                return `<a href="${url}" target="_blank" class="block text-center bg-gray-100 text-gray-700 font-bold text-sm py-3 rounded-xl hover:bg-gray-200 transition-colors">${label}（${(leg.distance.value / 1000).toFixed(1)}km）</a>`;
+            }).join('');
         }
 
         // コンパス機能
